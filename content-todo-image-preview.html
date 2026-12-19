@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#00071a">
+<title>Content Board | Image Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#00071a;
+  --bg2:#000d2e;
+  --bg3:#001244;
+  --surface:#001850;
+  --surface2:#002266;
+  --border:#003080;
+  --border2:#0050c8;
+  --text:#e8f0ff;
+  --text2:#7a9fd4;
+  --text3:#3a5a8a;
+  --blue:#0070d1;
+  --blue-bright:#00aaff;
+  --ps-blue:#003791;
+  --ps-blue2:#0070d1;
+  --cross:#4fc3f7;
+  --circle:#f48fb1;
+  --triangle:#80cbc4;
+  --square:#ce93d8;
+  --glow-blue:0 0 20px rgba(0,170,255,.35);
+  --glow-sm:0 0 10px rgba(0,170,255,.2);
+  --r4:4px;--r8:8px;--r12:12px;--r16:16px;--r999:999px;
+  --topbar-h:96px;--nav-h:0px;
+}
+
+html,body{height:100%;overflow-x:hidden;background:var(--bg)}
+body{
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  color:var(--text);
+  -webkit-tap-highlight-color:transparent;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(0,55,145,.4) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 100%, rgba(0,112,209,.25) 0%, transparent 60%),
+    var(--bg);
+  min-height:100vh;
+}
+
+/* scan-line overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;flex-direction:column;
+  background:rgba(0,7,26,.97);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.topbar-row1{
+  height:52px;padding:0 16px;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(0,48,128,.5);
+}
+.topbar-row2{
+  height:44px;padding:0 16px;
+  display:flex;align-items:center;gap:4px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.topbar-row2::-webkit-scrollbar{display:none}
+
+.brand{display:flex;align-items:center;gap:10px}
+.brand-ps{
+  width:34px;height:34px;
+  background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));
+  border-radius:var(--r8);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--glow-sm);
+  flex-shrink:0;
+}
+.brand-ps svg{width:20px;height:20px;fill:white}
+.brand-name{
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px;font-weight:700;letter-spacing:.08em;
+  color:var(--text);text-transform:uppercase;
+}
+.brand-sub{font-size:10px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-top:-2px}
+
+/* connection */
+.conn-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:var(--r999);
+  border:1px solid var(--border);
+  background:rgba(0,24,80,.6);
+  font-size:11px;font-weight:500;color:var(--text3);
+  font-family:'IBM Plex Mono',monospace;transition:all .4s;
+}
+.conn-badge.online{border-color:rgba(0,200,100,.4);color:#00c864;background:rgba(0,40,20,.6)}
+.conn-badge.offline{border-color:rgba(255,80,80,.4);color:#ff5050;background:rgba(40,0,0,.6)}
+.conn-badge.connecting{color:#f5a623}
+.conn-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.conn-badge.online .conn-dot{background:#00c864;box-shadow:0 0 6px #00c864}
+.conn-badge.offline .conn-dot{background:#ff5050}
+.conn-badge.connecting .conn-dot{background:#f5a623;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* page tabs */
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.page-tabs{display:flex;gap:2px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:var(--r8);padding:3px}
+.page-tab{
+  padding:4px 12px;border-radius:var(--r4);border:none;
+  background:transparent;font-family:'Rajdhani',sans-serif;
+  font-size:13px;font-weight:600;letter-spacing:.06em;
+  color:var(--text3);cursor:pointer;transition:all .2s;
+  text-transform:uppercase;
+}
+.page-tab.active{
+  background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));
+  color:white;box-shadow:var(--glow-sm);
+}
+
+
+/* ── TOP MENU NAV ── */
+.top-menu-item{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 14px;border-radius:var(--r8);border:none;
+  background:transparent;
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:13px;font-weight:500;color:var(--text3);
+  cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;position:relative;
+}
+.top-menu-item:hover{color:var(--text);background:rgba(0,55,145,.3)}
+.top-menu-item.active{color:var(--blue-bright)}
+.top-menu-item.active::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:70%;height:2px;border-radius:1px;
+  background:var(--blue-bright);box-shadow:0 0 8px var(--blue-bright);
+}
+.top-menu-item svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex-shrink:0}
+.top-menu-sep{
+  width:1px;height:20px;background:var(--border);flex-shrink:0;margin:0 4px;
+}
+
+/* ── MAIN ── */
+main{
+  position:relative;z-index:1;
+  padding-top:calc(var(--topbar-h) + 16px);
+  padding-bottom:32px;
+  padding-left:16px;padding-right:16px;
+  max-width:1000px;margin:0 auto;
+}
+@media(min-width:641px){main{padding-bottom:32px;padding-left:24px;padding-right:24px}}
+
+/* ── PLATFORM PILLS ── */
+.plat-row{
+  display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;padding-bottom:4px;margin-bottom:16px;
+}
+.plat-row::-webkit-scrollbar{display:none}
+
+.plat-pill{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 16px;border-radius:var(--r999);
+  border:1px solid var(--border);
+  background:rgba(0,24,80,.5);
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:13px;font-weight:500;color:var(--text2);
+  cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.plat-pill:active,.plat-pill:hover{border-color:var(--border2);color:var(--text)}
+.plat-pill.active{
+  background:linear-gradient(135deg,rgba(0,55,145,.8),rgba(0,112,209,.6));
+  border-color:var(--blue-bright);color:white;
+  box-shadow:var(--glow-sm);
+}
+.plat-pill svg{width:14px;height:14px;fill:currentColor;flex-shrink:0}
+.plat-pill.active .pill-cnt{background:rgba(255,255,255,.15);color:rgba(255,255,255,.8)}
+.pill-cnt{
+  font-size:11px;font-family:'IBM Plex Mono',monospace;
+  background:rgba(0,0,0,.3);border-radius:var(--r999);
+  padding:1px 7px;color:var(--text3);
+}
+
+/* ── STAT STRIP ── */
+.stat-strip{
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  padding-bottom:2px;margin-bottom:20px;
+}
+.stat-strip::-webkit-scrollbar{display:none}
+.stat-chip{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:var(--r999);
+  border:1px solid var(--border);
+  background:rgba(0,18,68,.6);
+  font-size:12px;color:var(--text2);white-space:nowrap;flex-shrink:0;
+}
+.stat-pip{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ── COL TABS MOBILE ── */
+.col-tabs{display:none;gap:4px;margin-bottom:16px}
+.col-tab{
+  flex:1;padding:8px 4px;border-radius:var(--r8);border:1px solid var(--border);
+  background:rgba(0,18,68,.6);
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:500;
+  color:var(--text3);cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  -webkit-tap-highlight-color:transparent;
+}
+.col-tab.active{
+  background:linear-gradient(135deg,rgba(0,55,145,.8),rgba(0,112,209,.5));
+  border-color:var(--blue-bright);color:white;
+  box-shadow:var(--glow-sm);
+}
+.col-tab-pip{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.col-tab-n{
+  font-size:10px;font-family:'IBM Plex Mono',monospace;
+  background:rgba(0,0,0,.3);border-radius:var(--r999);padding:1px 5px;
+}
+
+@media(max-width:640px){
+  .kanban{grid-template-columns:1fr!important}
+  .col-tabs{display:flex}
+  .col{display:none}
+  .col.visible{display:flex;flex-direction:column}
+}
+
+/* ── KANBAN ── */
+.kanban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+.col-head{
+  display:flex;align-items:center;gap:8px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:12px;font-weight:700;color:var(--text3);
+  letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:12px;padding:0 2px;
+}
+.col-pip{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.col-n{
+  margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;
+  background:rgba(0,0,0,.3);color:var(--text3);
+  border:1px solid var(--border);
+  border-radius:var(--r999);padding:1px 8px;
+}
+
+.card-stack{display:flex;flex-direction:column;gap:8px}
+
+/* PS-style card */
+.card{
+  background:linear-gradient(135deg,rgba(0,18,68,.9) 0%,rgba(0,24,80,.7) 100%);
+  border:1px solid var(--border);border-radius:var(--r12);
+  padding:14px;
+  transition:border-color .2s,box-shadow .2s;
+  animation:fadeSlide .25s ease;
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,170,255,.4),transparent);
+}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card:active,.card:hover{border-color:var(--border2);box-shadow:var(--glow-sm)}
+
+.card-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px;line-height:1.45}
+.card-cat{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;color:var(--text3);margin-bottom:12px;
+}
+.card-cat svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2}
+
+.card-foot{display:flex;gap:6px;align-items:center}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:32px;min-width:32px;
+  border-radius:var(--r8);
+  border:1px solid var(--border);
+  background:rgba(0,0,0,.3);
+  cursor:pointer;
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:12px;font-weight:500;color:var(--text2);
+  gap:5px;padding:0 10px;
+  transition:all .2s;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active,.btn:hover{background:rgba(0,55,145,.5);border-color:var(--border2);color:var(--text)}
+.btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0}
+.btn-promote{
+  flex:1;
+  background:linear-gradient(135deg,rgba(0,55,145,.4),rgba(0,112,209,.3));
+  border-color:rgba(0,100,200,.5);color:var(--blue-bright);
+}
+.btn-promote:active,.btn-promote:hover{
+  background:linear-gradient(135deg,rgba(0,55,145,.7),rgba(0,112,209,.5));
+  box-shadow:var(--glow-sm);
+}
+.btn-del:active,.btn-del:hover{
+  background:rgba(80,0,0,.5);border-color:rgba(255,80,80,.4);color:#ff8080;
+}
+
+/* PS button symbols */
+.ps-sym{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:50%;
+  font-size:10px;font-weight:700;line-height:1;flex-shrink:0;
+}
+.sym-cross{color:var(--cross)}
+.sym-circle{color:var(--circle)}
+
+.add-btn{
+  display:flex;align-items:center;gap:8px;
+  width:100%;margin-top:10px;
+  padding:12px 14px;
+  border:1px dashed rgba(0,80,200,.5);border-radius:var(--r12);
+  background:rgba(0,12,40,.4);
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:13px;color:var(--text3);cursor:pointer;transition:all .2s;text-align:left;
+  -webkit-tap-highlight-color:transparent;
+}
+.add-btn:active,.add-btn:hover{
+  background:rgba(0,24,80,.5);border-color:var(--border2);color:var(--text2);border-style:solid;
+  box-shadow:var(--glow-sm);
+}
+.add-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;flex-shrink:0}
+.empty-msg{font-size:13px;color:var(--text3);padding:10px 2px;font-style:italic;opacity:.7}
+
+/* ── FAB ── */
+.fab{
+  display:none;
+  position:fixed;right:18px;bottom:calc(var(--nav-h) + 16px);
+  width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));
+  border:none;cursor:pointer;
+  align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(0,112,209,.5);
+  transition:transform .15s,box-shadow .15s;z-index:40;
+  -webkit-tap-highlight-color:transparent;
+}
+.fab:active{transform:scale(.9);box-shadow:0 2px 10px rgba(0,112,209,.4)}
+.fab svg{width:22px;height:22px;fill:none;stroke:white;stroke-width:2.5}
+.fab{display:none!important}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{
+  display:none!important;
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:rgba(0,7,26,.95);
+  border-top:1px solid var(--border);
+  height:var(--nav-h);
+  padding-bottom:env(safe-area-inset-bottom);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.bottom-nav-inner{display:flex;align-items:center;justify-content:space-around;height:100%}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;padding:6px 14px;border-radius:var(--r12);border:none;
+  background:transparent;cursor:pointer;flex:1;
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:10px;font-weight:500;color:var(--text3);
+  transition:all .2s;-webkit-tap-highlight-color:transparent;
+  position:relative;
+}
+.nav-btn.active{color:var(--blue-bright)}
+.nav-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.nav-dot{
+  position:absolute;top:4px;right:6px;
+  min-width:16px;height:16px;border-radius:var(--r999);
+  background:var(--blue-bright);color:#00071a;
+  font-size:9px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;padding:0 4px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.nav-active-bar{
+  position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:24px;height:2px;border-radius:1px;
+  background:var(--blue-bright);box-shadow:0 0 8px var(--blue-bright);
+  display:none;
+}
+.nav-btn.active .nav-active-bar{display:block}
+.conn-text-full{display:none!important}
+
+/* ── MODAL ── */
+.overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  z-index:200;align-items:flex-end;justify-content:center;
+}
+.overlay.open{display:flex}
+@media(min-width:641px){.overlay{align-items:center}}
+
+.modal{
+  background:linear-gradient(160deg,rgba(0,20,70,.98) 0%,rgba(0,10,40,.98) 100%);
+  border:1px solid var(--border2);
+  border-radius:var(--r16) var(--r16) 0 0;
+  padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+  width:100%;max-width:480px;
+  box-shadow:0 -4px 40px rgba(0,112,209,.3);
+  animation:slideUp .25s cubic-bezier(.34,1.2,.64,1);
+  position:relative;overflow:hidden;
+}
+.modal::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue-bright),transparent);
+}
+@media(min-width:641px){
+  .modal{border-radius:var(--r16);animation:popIn .2s cubic-bezier(.34,1.4,.64,1)}
+}
+@keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes popIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+
+.modal-handle{
+  width:36px;height:4px;border-radius:2px;
+  background:var(--border2);margin:0 auto 18px;display:block;
+}
+@media(min-width:641px){.modal-handle{display:none}}
+
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-head h3{
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px;font-weight:700;letter-spacing:.06em;
+  color:var(--text);text-transform:uppercase;
+}
+.modal-close{
+  width:30px;height:30px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.3);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:var(--text3);-webkit-tap-highlight-color:transparent;transition:all .2s;
+}
+.modal-close:active,.modal-close:hover{border-color:var(--border2);color:var(--text)}
+.modal-close svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.5}
+
+/* col selector */
+.col-selector{display:flex;gap:6px;margin-bottom:16px}
+.col-sel-btn{
+  flex:1;padding:8px 6px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.3);
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:500;
+  color:var(--text3);cursor:pointer;transition:all .2s;text-align:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.col-sel-btn.active{
+  background:linear-gradient(135deg,rgba(0,55,145,.8),rgba(0,112,209,.5));
+  border-color:var(--blue-bright);color:white;box-shadow:var(--glow-sm);
+}
+
+.field{margin-bottom:14px}
+.field label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;
+  font-family:'Rajdhani',sans-serif;
+}
+.field input{
+  width:100%;padding:11px 13px;
+  border:1px solid var(--border);border-radius:var(--r8);
+  background:rgba(0,0,0,.4);color:var(--text);
+  font-size:16px;font-family:'IBM Plex Sans Thai',sans-serif;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+  -webkit-appearance:none;
+}
+.field input:focus{border-color:var(--blue-bright);box-shadow:0 0 0 3px rgba(0,170,255,.15)}
+.field input::placeholder{color:var(--text3)}
+
+.modal-foot{display:flex;gap:8px;margin-top:10px}
+.modal-foot button{
+  flex:1;padding:12px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.3);
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:14px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.modal-foot button:active,.modal-foot button:hover{background:rgba(0,24,80,.5)}
+.modal-foot .btn-ok{
+  background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));
+  border-color:var(--blue-bright);color:white;
+  box-shadow:var(--glow-sm);
+}
+.modal-foot .btn-ok:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(var(--nav-h) + 14px);left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:linear-gradient(135deg,rgba(0,24,80,.95),rgba(0,55,145,.95));
+  border:1px solid var(--border2);
+  color:var(--text);
+  padding:10px 20px;border-radius:var(--r999);
+  font-size:13px;font-weight:500;
+  box-shadow:var(--glow-blue);z-index:300;
+  transition:transform .3s cubic-bezier(.34,1.4,.64,1),opacity .3s;
+  opacity:0;pointer-events:none;white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+@media(min-width:641px){.toast{bottom:24px}}
+
+
+/* ═══════════════════════════════════════════════════
+   แผนคอนเทนต์ + บันทึกการประชุม
+═══════════════════════════════════════════════════ */
+.full-page{
+  display:none;position:fixed;inset:0;z-index:140;
+  flex-direction:column;
+  background:radial-gradient(ellipse at 20% 0%,rgba(0,55,145,.4) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 100%,rgba(0,112,209,.25) 0%,transparent 60%),var(--bg);
+}
+.full-page.open{display:flex}
+.full-topbar{
+  position:sticky;top:0;z-index:10;
+  background:rgba(0,7,26,.97);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);flex-shrink:0;
+}
+.full-topbar-row1{
+  height:52px;padding:0 14px;
+  display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid rgba(0,48,128,.4);
+}
+.full-topbar-row2{
+  height:42px;padding:0 14px;
+  display:flex;align-items:center;gap:4px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.full-topbar-row2::-webkit-scrollbar{display:none}
+.fp-back{
+  display:flex;align-items:center;gap:5px;
+  border:none;background:transparent;color:var(--blue-bright);
+  font-size:14px;font-weight:500;font-family:'IBM Plex Sans Thai',sans-serif;
+  cursor:pointer;padding:5px 8px;border-radius:var(--r8);
+  -webkit-tap-highlight-color:transparent;flex-shrink:0;
+}
+.fp-back svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.fp-title{
+  font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.06em;color:var(--text);text-transform:uppercase;flex:1;
+}
+.fp-page-tabs{
+  display:flex;gap:2px;background:rgba(0,0,0,.4);
+  border:1px solid var(--border);border-radius:var(--r8);padding:3px;flex-shrink:0;
+}
+.fp-page-tab{
+  padding:3px 8px;border-radius:var(--r4);border:none;
+  background:transparent;font-family:'Rajdhani',sans-serif;
+  font-size:11px;font-weight:600;letter-spacing:.04em;
+  color:var(--text3);cursor:pointer;transition:all .2s;text-transform:uppercase;
+  -webkit-tap-highlight-color:transparent;
+}
+.fp-page-tab.active{background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));color:white}
+
+/* view tabs in row2 */
+.view-tab{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:var(--r8);border:none;
+  background:transparent;font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:12px;font-weight:500;color:var(--text3);
+  cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;position:relative;
+}
+.view-tab:hover{color:var(--text);background:rgba(0,55,145,.3)}
+.view-tab.active{color:var(--blue-bright)}
+.view-tab.active::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:60%;height:2px;border-radius:1px;
+  background:var(--blue-bright);box-shadow:0 0 6px var(--blue-bright);
+}
+.view-tab svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+.view-sep{width:1px;height:18px;background:var(--border);margin:0 2px;flex-shrink:0}
+
+/* scroll body */
+.full-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;padding-bottom:40px}
+@media(min-width:641px){.full-scroll{padding:20px 24px 40px;max-width:1100px;margin:0 auto;width:100%}}
+
+/* ── NAV BAR (ย้าย วัน/สัปดาห์/เดือน) ── */
+.cal-nav{
+  display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;
+}
+.cal-nav-btn{
+  width:32px;height:32px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,18,68,.6);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:var(--text2);transition:all .2s;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+}
+.cal-nav-btn:active,.cal-nav-btn:hover{border-color:var(--border2);color:var(--blue-bright)}
+.cal-nav-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.cal-nav-label{
+  flex:1;text-align:center;font-family:'Rajdhani',sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:.04em;color:var(--text);
+}
+.cal-today-btn{
+  padding:5px 12px;border-radius:var(--r999);
+  border:1px solid var(--border);background:rgba(0,18,68,.6);
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;
+  color:var(--text2);cursor:pointer;transition:all .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.cal-today-btn:active,.cal-today-btn:hover{border-color:var(--border2);color:var(--blue-bright)}
+
+/* ── DAY VIEW ── */
+.day-header{
+  display:flex;align-items:center;gap:10px;margin-bottom:16px;
+}
+.day-header-date{
+  font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;
+  color:var(--text);letter-spacing:.02em;
+}
+.day-header-day{font-size:14px;color:var(--text3);margin-top:2px}
+.day-timeline{display:flex;flex-direction:column;gap:10px}
+.day-plat-section{
+  background:rgba(0,12,40,.5);border:1px solid var(--border);
+  border-radius:var(--r12);overflow:hidden;
+}
+.day-plat-head{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:rgba(0,30,90,.5);border-bottom:1px solid var(--border);
+}
+.day-plat-head svg{width:15px;height:15px;fill:currentColor}
+.day-plat-head span{font-size:13px;font-weight:600;color:var(--text2)}
+.day-item{
+  display:flex;gap:12px;padding:12px 14px;
+  border-bottom:1px solid rgba(0,48,128,.3);transition:background .15s;cursor:pointer;
+}
+.day-item:last-child{border-bottom:none}
+.day-item:hover{background:rgba(0,55,145,.15)}
+.day-item-body{flex:1;min-width:0}
+.day-item-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+.day-item-cat{font-size:11px;color:var(--text3);margin-bottom:6px}
+.day-item-note{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:6px}
+.day-item-status{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;padding:2px 8px;border-radius:var(--r999);
+}
+.day-empty{font-size:13px;color:var(--text3);padding:16px 14px;font-style:italic;opacity:.7}
+.day-add-btn{
+  display:flex;align-items:center;gap:7px;padding:10px 14px;
+  border:none;background:transparent;width:100%;
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;color:var(--text3);
+  cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;
+  border-top:1px dashed rgba(0,80,200,.3);
+}
+.day-add-btn:active,.day-add-btn:hover{color:var(--text2);background:rgba(0,30,80,.3)}
+.day-add-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.5}
+
+/* ── WEEK VIEW ── */
+.week-grid{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;
+}
+@media(max-width:640px){.week-grid{grid-template-columns:1fr;gap:8px}}
+.week-day{
+  background:rgba(0,12,40,.5);border:1px solid var(--border);
+  border-radius:var(--r12);overflow:hidden;min-height:100px;
+}
+.week-day.today{border-color:var(--blue-bright);box-shadow:var(--glow-sm)}
+.week-day-head{
+  padding:8px 10px;background:rgba(0,30,90,.5);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.week-day-name{
+  font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--text3);
+}
+.week-day-num{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+  font-weight:700;color:var(--text2);
+}
+.week-day.today .week-day-name,.week-day.today .week-day-num{color:var(--blue-bright)}
+.week-day-items{padding:6px;display:flex;flex-direction:column;gap:4px}
+.week-item{
+  display:flex;align-items:flex-start;gap:5px;
+  padding:5px 7px;border-radius:var(--r8);
+  background:rgba(0,55,145,.25);border:1px solid rgba(0,100,200,.3);
+  cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.week-item:hover{border-color:var(--blue-bright);background:rgba(0,80,180,.3)}
+.week-item svg{width:12px;height:12px;fill:currentColor;flex-shrink:0;margin-top:1px}
+.week-item-title{font-size:11px;font-weight:500;color:var(--text);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.week-item-preview{font-size:10px;color:var(--text3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.week-add-btn{
+  display:flex;align-items:center;justify-content:center;
+  padding:6px;border:1px dashed rgba(0,80,200,.3);border-radius:var(--r8);
+  background:transparent;cursor:pointer;color:var(--text3);
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:11px;gap:4px;
+  transition:all .15s;width:100%;-webkit-tap-highlight-color:transparent;margin-top:4px;
+}
+.week-add-btn:hover{border-color:var(--border2);color:var(--text2)}
+.week-add-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.5}
+
+/* ── MONTH VIEW ── */
+.month-grid{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:4px;
+}
+.month-dow{
+  text-align:center;padding:6px 2px;
+  font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.08em;color:var(--text3);text-transform:uppercase;
+}
+.month-cell{
+  min-height:70px;padding:4px;
+  background:rgba(0,12,40,.4);border:1px solid var(--border);
+  border-radius:var(--r8);cursor:pointer;transition:all .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+@media(max-width:640px){.month-cell{min-height:50px}}
+.month-cell:hover{background:rgba(0,30,80,.5);border-color:var(--border2)}
+.month-cell.today{border-color:var(--blue-bright);box-shadow:var(--glow-sm)}
+.month-cell.other-month{opacity:.35}
+.month-cell-num{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;
+  color:var(--text3);margin-bottom:3px;
+}
+.month-cell.today .month-cell-num{
+  color:var(--bg);background:var(--blue-bright);
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+}
+.month-dot-row{display:flex;flex-wrap:wrap;gap:2px}
+.month-dot{
+  width:6px;height:6px;border-radius:50%;flex-shrink:0;
+}
+.month-more{font-size:9px;color:var(--text3);margin-top:2px}
+
+/* ── ITEM DETAIL MODAL ── */
+.item-detail-overlay{
+  display:none;position:fixed;inset:0;z-index:300;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  align-items:flex-end;justify-content:center;
+}
+.item-detail-overlay.open{display:flex}
+@media(min-width:641px){.item-detail-overlay{align-items:center}}
+.item-detail-modal{
+  background:linear-gradient(160deg,rgba(0,20,70,.99),rgba(0,10,40,.99));
+  border:1px solid var(--border2);
+  border-radius:var(--r16) var(--r16) 0 0;
+  padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+  width:100%;max-width:480px;
+  box-shadow:0 -4px 40px rgba(0,112,209,.25);
+  animation:slideUp .22s cubic-bezier(.34,1.2,.64,1);
+  position:relative;overflow:hidden;
+}
+.item-detail-modal::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue-bright),transparent);
+}
+@media(min-width:641px){.item-detail-modal{border-radius:var(--r16);animation:popIn .18s cubic-bezier(.34,1.4,.64,1)}}
+.idm-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 14px;display:block}
+@media(min-width:641px){.idm-handle{display:none}}
+.idm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.idm-title{font-size:18px;font-weight:600;color:var(--text);flex:1;line-height:1.3}
+.idm-close{
+  width:28px;height:28px;border-radius:var(--r8);flex-shrink:0;
+  border:1px solid var(--border);background:rgba(0,0,0,.3);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text3);
+  -webkit-tap-highlight-color:transparent;
+}
+.idm-close svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5}
+.idm-row{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.2);margin-bottom:7px;
+}
+.idm-row svg{width:13px;height:13px;fill:none;stroke:var(--text3);stroke-width:2;flex-shrink:0}
+.idm-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-family:'Rajdhani',sans-serif;font-weight:700;min-width:56px}
+.idm-val{font-size:13px;color:var(--text2);flex:1}
+.idm-note{
+  padding:10px 12px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.2);
+  font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px;
+  white-space:pre-wrap;
+}
+.idm-actions{display:flex;gap:8px;margin-top:4px}
+.idm-btn{
+  flex:1;padding:10px;border-radius:var(--r8);
+  border:1px solid var(--border);background:rgba(0,0,0,.3);
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;font-weight:500;
+  color:var(--text2);cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  -webkit-tap-highlight-color:transparent;
+}
+.idm-btn:hover,.idm-btn:active{background:rgba(0,24,80,.5);border-color:var(--border2)}
+.idm-btn.del:hover,.idm-btn.del:active{background:rgba(80,0,0,.4);border-color:rgba(255,80,80,.4);color:#ff8080}
+.idm-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* ── ADD PLAN MODAL ── */
+.add-plan-overlay{
+  display:none;position:fixed;inset:0;z-index:310;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(8px);
+  align-items:flex-end;justify-content:center;
+}
+.add-plan-overlay.open{display:flex}
+@media(min-width:641px){.add-plan-overlay{align-items:center}}
+.add-plan-modal{
+  background:linear-gradient(160deg,rgba(0,20,70,.99),rgba(0,10,40,.99));
+  border:1px solid var(--border2);
+  border-radius:var(--r16) var(--r16) 0 0;
+  padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+  width:100%;max-width:420px;
+  box-shadow:0 -4px 40px rgba(0,112,209,.25);
+  animation:slideUp .22s cubic-bezier(.34,1.2,.64,1);
+  position:relative;overflow:hidden;
+}
+.add-plan-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blue-bright),transparent)}
+@media(min-width:641px){.add-plan-modal{border-radius:var(--r16);animation:popIn .18s cubic-bezier(.34,1.4,.64,1)}}
+.apm-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 14px;display:block}
+@media(min-width:641px){.apm-handle{display:none}}
+.apm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.apm-head h3{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:.05em;color:var(--text);text-transform:uppercase}
+.apm-close{width:28px;height:28px;border-radius:var(--r8);border:1px solid var(--border);background:rgba(0,0,0,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text3);-webkit-tap-highlight-color:transparent}
+.apm-close svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5}
+.apm-field{margin-bottom:11px}
+.apm-field label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-family:'Rajdhani',sans-serif}
+.apm-field input,.apm-field select,.apm-field textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--r8);
+  background:rgba(0,0,0,.4);color:var(--text);font-size:14px;
+  font-family:'IBM Plex Sans Thai',sans-serif;outline:none;transition:border-color .2s;-webkit-appearance:none;
+}
+.apm-field input:focus,.apm-field select:focus,.apm-field textarea:focus{border-color:var(--blue-bright)}
+.apm-field select option{background:#001244}
+.apm-field textarea{resize:none;min-height:64px}
+.apm-foot{display:flex;gap:8px;margin-top:12px}
+.apm-foot button{flex:1;padding:11px;border-radius:var(--r8);border:1px solid var(--border);background:rgba(0,0,0,.3);font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.apm-foot .apm-ok{background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));border-color:var(--blue-bright);color:white}
+
+/* ── MEETING NOTES ── */
+.meeting-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.meet-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 13px;border-radius:var(--r8);border:1px solid var(--border);
+  background:rgba(0,18,68,.6);font-family:'IBM Plex Sans Thai',sans-serif;
+  font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .2s;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent;
+}
+.meet-btn:active,.meet-btn:hover{background:rgba(0,55,145,.5);border-color:var(--border2);color:var(--text)}
+.meet-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+.meet-btn.primary{background:linear-gradient(135deg,rgba(0,55,145,.6),rgba(0,112,209,.4));border-color:var(--border2);color:var(--blue-bright)}
+.meeting-list{display:flex;flex-direction:column;gap:10px}
+.meeting-card{
+  background:rgba(0,12,40,.6);border:1px solid var(--border);
+  border-radius:var(--r12);overflow:hidden;transition:border-color .2s;
+}
+.meeting-card:hover{border-color:var(--border2)}
+.meeting-card-head{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  border-bottom:1px solid var(--border);cursor:pointer;
+}
+.meeting-card-icon{
+  width:36px;height:36px;border-radius:var(--r8);flex-shrink:0;
+  background:linear-gradient(135deg,rgba(0,55,145,.7),rgba(0,112,209,.5));
+  display:flex;align-items:center;justify-content:center;
+}
+.meeting-card-icon svg{width:18px;height:18px;fill:none;stroke:var(--blue-bright);stroke-width:2}
+.meeting-card-meta{flex:1;min-width:0}
+.meeting-card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meeting-card-date{font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+.meeting-card-actions{display:flex;gap:6px;padding:10px 14px;background:rgba(0,0,0,.2)}
+.meeting-copy-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:var(--r8);
+  border:1px solid var(--border2);
+  background:linear-gradient(135deg,rgba(0,55,145,.4),rgba(0,112,209,.3));
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:500;
+  color:var(--blue-bright);cursor:pointer;transition:all .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.meeting-copy-btn:active,.meeting-copy-btn:hover{background:linear-gradient(135deg,rgba(0,55,145,.7),rgba(0,112,209,.5));box-shadow:var(--glow-sm)}
+.meeting-copy-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+.meeting-del-btn{
+  display:flex;align-items:center;gap:5px;padding:8px 12px;border-radius:var(--r8);
+  border:1px solid var(--border);background:transparent;
+  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;color:var(--text3);
+  cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;
+}
+.meeting-del-btn:active,.meeting-del-btn:hover{background:rgba(80,0,0,.4);border-color:rgba(255,80,80,.4);color:#ff8080}
+.meeting-del-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+.meeting-body{padding:14px;white-space:pre-wrap;font-size:13px;color:var(--text2);line-height:1.7;border-top:1px solid var(--border)}
+.meeting-empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px}
+.meeting-empty svg{width:40px;height:40px;stroke:var(--text3);fill:none;margin:0 auto 12px;display:block;opacity:.35}
+
+/* add meeting modal */
+.add-meet-overlay{display:none;position:fixed;inset:0;z-index:310;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);align-items:flex-end;justify-content:center}
+.add-meet-overlay.open{display:flex}
+@media(min-width:641px){.add-meet-overlay{align-items:center}}
+.add-meet-modal{
+  background:linear-gradient(160deg,rgba(0,20,70,.99),rgba(0,10,40,.99));
+  border:1px solid var(--border2);border-radius:var(--r16) var(--r16) 0 0;
+  padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+  width:100%;max-width:500px;
+  box-shadow:0 -4px 40px rgba(0,112,209,.25);
+  animation:slideUp .22s cubic-bezier(.34,1.2,.64,1);position:relative;overflow:hidden;
+}
+.add-meet-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blue-bright),transparent)}
+@media(min-width:641px){.add-meet-modal{border-radius:var(--r16);animation:popIn .18s cubic-bezier(.34,1.4,.64,1)}}
+.amm-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 14px;display:block}
+@media(min-width:641px){.amm-handle{display:none}}
+.amm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.amm-head h3{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:.05em;color:var(--text);text-transform:uppercase}
+.amm-close{width:28px;height:28px;border-radius:var(--r8);border:1px solid var(--border);background:rgba(0,0,0,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text3);-webkit-tap-highlight-color:transparent}
+.amm-close svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5}
+.amm-field{margin-bottom:11px}
+.amm-field label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-family:'Rajdhani',sans-serif}
+.amm-field input,.amm-field textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--r8);background:rgba(0,0,0,.4);color:var(--text);font-size:14px;font-family:'IBM Plex Sans Thai',sans-serif;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.amm-field input:focus,.amm-field textarea:focus{border-color:var(--blue-bright)}
+.amm-field textarea{resize:none;min-height:120px}
+.amm-foot{display:flex;gap:8px;margin-top:12px}
+.amm-foot button{flex:1;padding:11px;border-radius:var(--r8);border:1px solid var(--border);background:rgba(0,0,0,.3);font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.amm-foot .amm-ok{background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));border-color:var(--blue-bright);color:white}
+
+
+/* Image attachment preview */
+#conn-badge{border:0;padding:0;background:none;box-shadow:none;gap:0;flex-shrink:0}
+#conn-badge #conn-text{display:none}
+#conn-badge .conn-dot{width:8px;height:8px;background:#8093ad;box-shadow:none;animation:none}
+.preview-notice{display:flex;align-items:center;gap:9px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);padding:10px 14px;margin-bottom:15px;border-radius:12px;font-size:13px}
+.preview-notice strong{color:var(--blue-bright)}
+.task-image{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--bg);border:1px solid var(--border);border-radius:9px;margin:0 0 12px;cursor:zoom-in}
+.task-image-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.task-image-actions button,.image-clear{font:inherit;color:var(--text2);background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px}
+.task-image-actions button:hover,.image-clear:hover{border-color:var(--blue-bright);color:white}
+.image-zone{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.image-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:18px;border:1px dashed var(--border2);border-radius:12px;color:var(--text2);text-align:center;background:var(--bg2);cursor:pointer;font-size:13px}
+.image-pick strong{color:var(--blue-bright);font-size:15px}
+.image-pick input{display:none}
+#m-preview{width:100%;max-height:180px;object-fit:contain;background:var(--bg);border-radius:10px}
+#m-preview[hidden],#image-clear[hidden]{display:none}
+.modal{max-height:calc(100dvh - 16px);overflow-y:auto}
+#image-viewer{position:fixed;inset:0;background:#000d;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+#image-viewer[hidden]{display:none}
+#image-viewer img{max-width:95vw;max-height:85dvh;object-fit:contain;border-radius:8px}
+#image-viewer button{position:absolute;top:18px;right:18px;background:var(--bg2);border:1px solid var(--border2);border-radius:50%;width:44px;height:44px;color:white;font-size:24px;cursor:pointer}
+@media(max-width:640px){.task-image-actions button{min-height:42px}.task-image{max-height:270px}.preview-notice{font-size:12px}.brand-name{font-size:15px}.brand-sub{font-size:9px}.topbar-row1{gap:8px;padding:0 10px}.page-tab{padding-left:8px;padding-right:8px}.topbar-row2{padding:0 10px}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <!-- Row 1: brand + conn + page switcher -->
+  <div class="topbar-row1">
+    <div class="brand">
+      <div class="brand-ps">
+        <svg viewBox="0 0 24 24"><path d="M8.5 18.5V6.5l2.5.8v8.4l5-1.6V5.5l2.5.8V16l-10 3.5z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Content Board</div>
+        <div class="brand-sub" style="display:block">Social Media Tracker</div>
+      </div>
+    </div>
+    <div class="conn-badge connecting" id="conn-badge" style="margin-left:auto">
+      <span class="conn-dot"></span>
+      <span id="conn-text">Online</span>
+    </div>
+    <div class="page-tabs" id="page-tabs"></div>
+  </div>
+  <!-- Row 2: menu nav -->
+  <div class="topbar-row2" id="top-menu-nav"></div>
+</div>
+
+<!-- MAIN -->
+<main>
+  <div class="preview-notice"><strong>โหมดทดลอง</strong> รูปและงานเก็บเฉพาะเบราว์เซอร์นี้ ไม่เชื่อม Firebase</div>
+  <div class="plat-row" id="plat-row"></div>
+  <div class="stat-strip" id="stat-strip"></div>
+  <div class="col-tabs" id="col-tabs"></div>
+  <div class="kanban" id="kanban"></div>
+</main>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="openModal('todo')" aria-label="เพิ่มงาน">
+  <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner" id="bottom-nav-inner"></div>
+</nav>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <span class="modal-handle"></span>
+    <div class="modal-head">
+      <h3>New Task</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="col-selector" id="col-selector"></div>
+    <div class="field">
+      <label>ชื่องาน</label>
+      <input id="m-title" type="text" placeholder="เช่น เขียน caption สินค้าใหม่" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>หมวดหมู่</label>
+      <input id="m-cat" type="text" placeholder="เช่น โปรโมชั่น, รีวิว" autocomplete="off"/>
+    </div>
+    <div class="image-zone">
+  <label class="image-pick"><strong>＋ แนบรูปภาพ</strong><span>JPG, PNG, WEBP · ไม่เกิน 10 MB</span><input id="m-image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <img id="m-preview" alt="ภาพตัวอย่าง" hidden>
+  <button id="image-clear" class="image-clear" type="button" hidden>เอารูปออก</button>
+</div>
+<div class="modal-foot">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="btn-ok" id="btn-ok" onclick="confirmAdd()">
+        <span class="ps-sym sym-cross">✕</span> เพิ่มงาน
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- FULL PAGE (แผนคอนเทนต์ + บันทึกการประชุม) -->
+<div class="full-page" id="full-page">
+  <div class="full-topbar">
+    <div class="full-topbar-row1">
+      <button class="fp-back" onclick="closeFullPage()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg> กลับ
+      </button>
+      <span class="fp-title" id="fp-title">แผนคอนเทนต์</span>
+      <div class="fp-page-tabs" id="fp-page-tabs"></div>
+    </div>
+    <div class="full-topbar-row2" id="fp-view-tabs"></div>
+  </div>
+  <div class="full-scroll" id="full-scroll"></div>
+</div>
+
+<!-- ITEM DETAIL MODAL -->
+<div class="item-detail-overlay" id="item-detail-overlay">
+  <div class="item-detail-modal">
+    <span class="idm-handle"></span>
+    <div class="idm-head">
+      <div class="idm-title" id="idm-title"></div>
+      <button class="idm-close" onclick="closeItemDetail()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="idm-body"></div>
+    <div class="idm-actions" id="idm-actions"></div>
+  </div>
+</div>
+
+<!-- ADD PLAN MODAL -->
+<div class="add-plan-overlay" id="add-plan-overlay">
+  <div class="add-plan-modal">
+    <span class="apm-handle"></span>
+    <div class="apm-head">
+      <h3>เพิ่มแผน Content</h3>
+      <button class="apm-close" onclick="closeAddPlan()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="apm-field">
+      <label>ชื่อ Content</label>
+      <input id="apm-title" type="text" placeholder="เช่น โพสต์โปรโมชั่น 11.11" autocomplete="off"/>
+    </div>
+    <div class="apm-field">
+      <label>Platform</label>
+      <select id="apm-plat">
+        <option value="fb">Facebook</option>
+        <option value="ig">Instagram</option>
+        <option value="tt">TikTok</option>
+        <option value="yt">YouTube</option>
+      </select>
+    </div>
+    <div class="apm-field">
+      <label>หมวดหมู่</label>
+      <input id="apm-cat" type="text" placeholder="เช่น โปรโมชั่น, รีวิว" autocomplete="off"/>
+    </div>
+    <div class="apm-field">
+      <label>รายละเอียด / Preview</label>
+      <textarea id="apm-note" placeholder="เนื้อหา caption หรือรายละเอียด..." rows="3"></textarea>
+    </div>
+    <div class="apm-foot">
+      <button onclick="closeAddPlan()">ยกเลิก</button>
+      <button class="apm-ok" onclick="confirmAddPlan()">เพิ่มแผน</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEETING MODAL -->
+<div class="add-meet-overlay" id="add-meet-overlay">
+  <div class="add-meet-modal">
+    <span class="amm-handle"></span>
+    <div class="amm-head">
+      <h3>บันทึกการประชุม</h3>
+      <button class="amm-close" onclick="closeAddMeeting()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="amm-field">
+      <label>หัวข้อการประชุม</label>
+      <input id="amm-title" type="text" placeholder="เช่น ประชุมทีม Content เดือนพฤศจิกายน" autocomplete="off"/>
+    </div>
+    <div class="amm-field">
+      <label>วันและเวลา</label>
+      <input id="amm-datetime" type="datetime-local"/>
+    </div>
+    <div class="amm-field">
+      <label>เนื้อหา / สรุปการประชุม</label>
+      <textarea id="amm-body" placeholder="พิมพ์บันทึก สรุปงาน มติที่ประชุม..." rows="6"></textarea>
+    </div>
+    <div class="amm-foot">
+      <button onclick="closeAddMeeting()">ยกเลิก</button>
+      <button class="amm-ok" onclick="confirmAddMeeting()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<input id="existing-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div id="image-viewer" hidden role="dialog" aria-label="ดูภาพเต็ม" onclick="this.hidden=true"><button aria-label="ปิดภาพ">×</button><img alt="ภาพงาน"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+
+/* Local preview database — no access to production Firebase. */
+const DEMO_KEY='content-board-image-preview-v1';
+const db={};
+const demoSeed={boards:{p0:{fb:{todo:{demo1:{title:'ออกแบบโพสต์สินค้าใหม่',cat:'กราฟิก',createdAt:1},demo2:{title:'เตรียมแคปชั่น Facebook',cat:'คอนเทนต์',createdAt:2}},done:{demo3:{title:'รีวิวเทป OPP',cat:'รีวิวสินค้า',createdAt:3}},posted:{demo4:{title:'โพสต์แนะนำสินค้า',cat:'โปรโมชั่น',createdAt:4}}}}}};
+let demoData=demoSeed;
+try{const saved=localStorage.getItem(DEMO_KEY);if(saved)demoData=JSON.parse(saved)}catch(e){}
+const listeners=[];
+const ref=(_,path='')=>path;
+const readPath=(root,path)=>path.split('/').filter(Boolean).reduce((x,k)=>x?.[k],root);
+const onValue=(path,fn)=>{listeners.push({path,fn});queueMicrotask(()=>fn({val:()=>path==='.info/connected'?false:readPath(demoData,path)}))};
+function put(root,path,value){const keys=path.split('/').filter(Boolean),last=keys.pop();let node=root;for(const k of keys)node=node[k]??={};if(value===null)delete node[last];else node[last]=value}
+function persist(next){localStorage.setItem(DEMO_KEY,JSON.stringify(next));demoData=next;for(const {path,fn} of listeners)if(path!=='.info/connected')queueMicrotask(()=>fn({val:()=>readPath(demoData,path)}))}
+async function push(path,value){const n=structuredClone(demoData);put(n,path+'/'+crypto.randomUUID(),value);persist(n)}
+async function remove(path){const n=structuredClone(demoData);put(n,path,null);persist(n)}
+async function update(path,changes){const n=structuredClone(demoData);Object.entries(changes).forEach(([k,v])=>put(n,[path,k].filter(Boolean).join('/'),v));persist(n)}
+const PAGES = ['PSSP','JCP','TOC'];
+const PLATS = [
+  { key:'fb', label:'Facebook', color:'#4fc3f7',
+    svg:'<svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+    navSvg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>' },
+  { key:'ig', label:'Instagram', color:'#f48fb1',
+    svg:'<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2"/></svg>',
+    navSvg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>' },
+  { key:'tt', label:'TikTok', color:'#80cbc4',
+    svg:'<svg viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+    navSvg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>' },
+  { key:'yt', label:'YouTube', color:'#ce93d8',
+    svg:'<svg viewBox="0 0 24 24"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.4a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>',
+    navSvg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="4"/><polygon points="10 11 16 14 10 17" fill="currentColor" stroke="none"/></svg>' },
+];
+const COLS = [
+  { key:'todo',   label:'ยังไม่เสร็จ', pip:'#7a9fd4' },
+  { key:'done',   label:'เสร็จแล้ว',   pip:'#00c864' },
+  { key:'posted', label:'โพสต์แล้ว',  pip:'#4fc3f7' },
+];
+const COL_KEYS = ['todo','done','posted'];
+
+let curPage=0, curPlat='fb', addCol='todo', curColMobile='todo', adding=false;
+let curView='board';
+function setCurView(v){ curView=v; renderTopMenu(); }
+window.setCurView=setCurView;
+let cache={};
+
+/* connection */
+onValue(ref(db,'.info/connected'), snap => {
+  const ok=snap.val()===true;
+  const b=document.getElementById('conn-badge');
+  const t=document.getElementById('conn-text');
+  b.className='conn-badge offline';
+  b.title='โหมดทดลอง — ไม่เชื่อม Firebase';t.textContent='Preview';
+});
+
+/* listeners */
+PAGES.forEach((_,pi) => PLATS.forEach(p => {
+  onValue(ref(db,`boards/p${pi}/${p.key}`), snap => {
+    const v=snap.val()||{};
+    if(!cache[pi]) cache[pi]={};
+    cache[pi][p.key]={todo:v.todo||{},done:v.done||{},posted:v.posted||{}};
+    if(pi===curPage && p.key===curPlat) render();
+    else {renderPlatRow();renderTopMenu();}
+  });
+}));
+
+function cards(pi,plat,col){
+  const d=cache[pi]?.[plat]?.[col]||{};
+  return Object.entries(d).map(([id,v])=>({id,...v})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+}
+function totalFor(pi,plat){return COL_KEYS.reduce((s,c)=>s+cards(pi,plat,c).length,0);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+async function addCard(title,cat){
+  await push(ref(db,`boards/p${curPage}/${curPlat}/${addCol}`),{title,cat,createdAt:Date.now(),...(draftImage?{image:draftImage}:{})});
+}
+let draftImage='', imageLoading=false, imageGeneration=0, imageTarget=null;
+const safeImage=s=>typeof s==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+async function prepareImage(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error('กรุณาเลือกรูป JPG, PNG หรือ WEBP ไม่เกิน 10 MB');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,1000/Math.max(img.width,img.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',.78);
+  }finally{URL.revokeObjectURL(url)}
+}
+function setDraftImage(data){draftImage=data;const img=document.getElementById('m-preview');img.hidden=!data;if(data)img.src=data;else img.removeAttribute('src');document.getElementById('image-clear').hidden=!data}
+document.getElementById('image-clear').onclick=()=>{imageGeneration++;imageLoading=false;setDraftImage('');document.getElementById('m-image').value='';};
+document.getElementById('m-image').onchange=async e=>{
+  const f=e.currentTarget.files[0];if(!f)return;
+  const seq=++imageGeneration;imageLoading=true;
+  try{const data=await prepareImage(f);if(seq===imageGeneration)setDraftImage(data)}catch(e){toast(e.message||'อ่านรูปไม่สำเร็จ')}finally{if(seq===imageGeneration)imageLoading=false}
+};
+window.attachImage=(col,id)=>{imageTarget={page:curPage,plat:curPlat,col,id};const input=document.getElementById('existing-image');input.value='';input.click()};
+document.getElementById('existing-image').onchange=async e=>{
+  const f=e.currentTarget.files[0],target=imageTarget;if(!f||!target)return;
+  try{const data=await prepareImage(f);const path=`boards/p${target.page}/${target.plat}/${target.col}/${target.id}`;if(!readPath(demoData,path))return toast('ไม่พบงานนี้');await update(ref(db,path),{image:data});toast('✓ บันทึกรูปแล้ว')}catch(e){toast(e.name==='QuotaExceededError'?'พื้นที่ทดลองเต็ม กรุณาลบรูปบางรูป':e.message||'บันทึกรูปไม่สำเร็จ')}
+};
+window.removeImage=async(col,id)=>{if(!confirm('เอารูปออกจากงานนี้?'))return;try{await update(ref(db,`boards/p${curPage}/${curPlat}/${col}/${id}`),{image:null});toast('เอารูปออกแล้ว')}catch(e){toast('ไม่สามารถเอารูปออกได้')}};
+window.viewImage=el=>{const v=document.getElementById('image-viewer');v.querySelector('img').src=el.src;v.hidden=false};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('image-viewer').hidden=true});
+
+async function moveCard(fromCol,id,toCol){
+  const item=cache[curPage]?.[curPlat]?.[fromCol]?.[id];
+  if(!item) return;
+  const u={};
+  u[`boards/p${curPage}/${curPlat}/${fromCol}/${id}`]=null;
+  u[`boards/p${curPage}/${curPlat}/${toCol}/${id}`]=item;
+  await update(ref(db),u);
+}
+async function delCard(col,id){await remove(ref(db,`boards/p${curPage}/${curPlat}/${col}/${id}`));}
+
+let tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+window.openModal = col => {
+  addCol=col; renderColSelector(); imageGeneration++;imageLoading=false;setDraftImage('');document.getElementById('m-image').value='';
+  document.getElementById('m-title').value='';
+  document.getElementById('m-cat').value='';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('m-title').focus(),100);
+};
+window.closeModal = () => document.getElementById('overlay').classList.remove('open');
+window.setAddCol  = col => { addCol=col; renderColSelector(); };
+window.confirmAdd = async () => {
+  if(adding) return;
+  if(imageLoading) return toast('กำลังเตรียมรูป กรุณารอสักครู่');
+  const t=document.getElementById('m-title').value.trim();
+  const c=document.getElementById('m-cat').value.trim()||'ทั่วไป';
+  if(!t){document.getElementById('m-title').focus();return;}
+  adding=true;
+  const ok=document.getElementById('btn-ok');
+  ok.disabled=true; ok.textContent='Saving…';
+  try{await addCard(t,c);closeModal();toast('✓ เพิ่มงานแล้ว');}catch(e){toast(e.name==='QuotaExceededError'?'พื้นที่ทดลองเต็ม กรุณาลบรูปบางรูป':'บันทึกไม่สำเร็จ');}finally{adding=false;ok.disabled=false;ok.innerHTML='<span class="ps-sym sym-cross">✕</span> เพิ่มงาน';}
+};
+window.promote = async (col,id) => {
+  const i=COL_KEYS.indexOf(col); if(i>=2) return;
+  await moveCard(col,id,COL_KEYS[i+1]); toast('▲ ย้ายงานแล้ว');
+};
+window.demote = async (col,id) => {
+  const i=COL_KEYS.indexOf(col); if(i<=0) return;
+  await moveCard(col,id,COL_KEYS[i-1]); toast('▼ ย้ายกลับแล้ว');
+};
+window.del = async (col,id) => {
+  if(!confirm('ลบงานนี้?')) return;
+  await delCard(col,id); toast('× ลบงานแล้ว');
+};
+window.switchPage = i => { curPage=i; render(); };
+window.switchPlat = k => { curPlat=k; render(); };
+window.switchColMobile = k => { curColMobile=k; renderKanban(); renderColTabs(); };
+
+document.getElementById('m-title').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('m-cat').focus();});
+document.getElementById('m-cat').addEventListener('keydown',e=>{if(e.key==='Enter')confirmAdd();});
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+const IC = {
+  check:  `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>`,
+  undo:   `<svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`,
+  trash:  `<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>`,
+  plus:   `<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  tag:    `<svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
+};
+
+function renderColSelector(){
+  document.getElementById('col-selector').innerHTML=COLS.map(c=>`
+    <button class="col-sel-btn${addCol===c.key?' active':''}" onclick="setAddCol('${c.key}')">${c.label}</button>
+  `).join('');
+}
+
+function renderPlatRow(){
+  document.getElementById('plat-row').innerHTML=PLATS.map(p=>`
+    <button class="plat-pill${curPlat===p.key?' active':''}" onclick="switchPlat('${p.key}')">
+      <span style="color:${curPlat===p.key?'white':p.color}">${p.svg}</span>
+      ${esc(p.label)}<span class="pill-cnt">${totalFor(curPage,p.key)}</span>
+    </button>`).join('');
+}
+
+function renderColTabs(){
+  document.getElementById('col-tabs').innerHTML=COLS.map(c=>`
+    <button class="col-tab${curColMobile===c.key?' active':''}" onclick="switchColMobile('${c.key}')">
+      <span class="col-tab-pip" style="background:${c.pip}"></span>
+      ${c.label}
+      <span class="col-tab-n">${cards(curPage,curPlat,c.key).length}</span>
+    </button>`).join('');
+}
+
+function renderKanban(){
+  const colData={
+    todo:cards(curPage,curPlat,'todo'),
+    done:cards(curPage,curPlat,'done'),
+    posted:cards(curPage,curPlat,'posted'),
+  };
+  document.getElementById('kanban').innerHTML=COLS.map(col=>{
+    const list=colData[col.key];
+    const isFirst=col.key==='todo', isLast=col.key==='posted';
+    const promoteLabel=col.key==='todo'?'เสร็จ':'โพสต์แล้ว';
+    const promoteIcon=col.key==='todo'?IC.check:IC.upload;
+    const visible=col.key===curColMobile;
+
+    const cardHTML=list.length===0
+      ?`<div class="empty-msg">— ไม่มีงาน —</div>`
+      :list.map(t=>`
+        <div class="card">
+          ${safeImage(t.image)?`<img class="task-image" src="${t.image}" alt="รูปประกอบงาน" onclick="viewImage(this)" loading="lazy">`:''}
+          <div class="card-title">${esc(t.title)}</div>
+          <div class="card-cat">${IC.tag} ${esc(t.cat)}</div>
+          <div class="task-image-actions"><button type="button" onclick="attachImage('${col.key}','${t.id}')">${safeImage(t.image)?'เปลี่ยนรูป':'＋ แนบรูป'}</button>${safeImage(t.image)?`<button type="button" onclick="removeImage('${col.key}','${t.id}')">เอารูปออก</button>`:''}</div>
+          <div class="card-foot">
+            <button class="btn btn-del" onclick="del('${col.key}','${t.id}')">${IC.trash}</button>
+            ${!isFirst?`<button class="btn" onclick="demote('${col.key}','${t.id}')">${IC.undo}</button>`:''}
+            ${!isLast?`<button class="btn btn-promote" onclick="promote('${col.key}','${t.id}')">${promoteIcon} ${promoteLabel}</button>`:''}
+          </div>
+        </div>`).join('');
+
+    return `
+      <div class="col${visible?' visible':''}">
+        <div class="col-head">
+          <span class="col-pip" style="background:${col.pip}"></span>
+          ${col.label}<span class="col-n">${list.length}</span>
+        </div>
+        <div class="card-stack">${cardHTML}</div>
+        <button class="add-btn" onclick="openModal('${col.key}')">${IC.plus} เพิ่มงานใหม่</button>
+      </div>`;
+  }).join('');
+}
+
+function renderBottomNav(){ /* unused */ }
+
+function renderTopMenu(){
+  const platItems = PLATS.map(p=>{
+    const cnt = totalFor(curPage,p.key);
+    const active = curPlat===p.key && curView==='board';
+    return `<button class="top-menu-item${active?' active':''}" onclick="switchPlat('${p.key}');setCurView('board')">
+      <span style="color:${p.color}">${p.svg}</span>
+      ${p.label}
+      ${cnt>0?`<span style="font-size:10px;background:rgba(0,170,255,.2);color:var(--blue-bright);border-radius:20px;padding:1px 6px;font-family:'IBM Plex Mono',monospace">${cnt}</span>`:''}
+    </button>`;
+  }).join('');
+
+  const sep = '<div class="top-menu-sep"></div>';
+
+  const planActive = curView==='plan';
+  const meetActive = curView==='meeting';
+  const planItem = `<button class="top-menu-item${planActive?' active':''}" onclick="openPlanPage();setCurView('plan')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    แผนคอนเทนต์
+  </button>`;
+  const meetItem = `<button class="top-menu-item${meetActive?' active':''}" onclick="openMeetingPage();setCurView('meeting')">
+    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    บันทึกประชุม
+  </button>`;
+
+  document.getElementById('top-menu-nav').innerHTML = platItems + sep + planItem + meetItem;
+}
+
+function render(){
+  document.getElementById('page-tabs').innerHTML=PAGES.map((pg,i)=>
+    `<button class="page-tab${i===curPage?' active':''}" onclick="switchPage(${i})">${pg}</button>`
+  ).join('');
+  renderPlatRow();
+  const td=cards(curPage,curPlat,'todo');
+  const dn=cards(curPage,curPlat,'done');
+  const po=cards(curPage,curPlat,'posted');
+  const tot=td.length+dn.length+po.length;
+  document.getElementById('stat-strip').innerHTML=[
+    ['#7a9fd4',`ค้างอยู่ ${td.length}`],
+    ['#00c864',`เสร็จแล้ว ${dn.length}`],
+    ['#4fc3f7',`โพสต์แล้ว ${po.length}`],
+    [null,`รวม ${tot} งาน`],
+  ].map(([pip,label])=>`
+    <div class="stat-chip">
+      ${pip?`<span class="stat-pip" style="background:${pip}"></span>`:''}${label}
+    </div>`).join('');
+  renderColTabs();
+  renderKanban();
+  renderTopMenu();
+  renderColSelector();
+}
+
+render();
+
+
+
+
+/* ═══════════════════════════════════════════════════
+   แผนคอนเทนต์ + บันทึกการประชุม
+═══════════════════════════════════════════════════ */
+let fpMode    = 'plan';   // 'plan' | 'meeting'
+let fpView    = 'week';   // 'day' | 'week' | 'month'  (plan only)
+let fpPage    = 0;
+let fpOffset  = 0;        // วัน/สัปดาห์/เดือน offset
+let planCache = {};       // planCache[page] = { id: {...} }
+let meetCache = {};       // meetCache[page] = { id: {...} }
+let addPlanDate = null;
+let viewItemData = null;
+
+const DAY_SHORT = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const MON_TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const PLAT_META = {
+  fb:{color:'#4fc3f7',label:'Facebook', svg:'<svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'},
+  ig:{color:'#f48fb1',label:'Instagram',svg:'<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2"/></svg>'},
+  tt:{color:'#80cbc4',label:'TikTok',   svg:'<svg viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>'},
+  yt:{color:'#ce93d8',label:'YouTube',  svg:'<svg viewBox="0 0 24 24"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.4a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor"/></svg>'},
+};
+const STATUS_META = {
+  todo:{label:'ยังไม่เสร็จ',color:'#7a9fd4'},
+  done:{label:'เสร็จแล้ว',color:'#00c864'},
+  posted:{label:'โพสต์แล้ว',color:'#4fc3f7'},
+};
+
+// Firebase listeners
+PAGES.forEach((_,pi) => {
+  onValue(ref(db,`plans/p${pi}`), snap => {
+    planCache[pi] = snap.val()||{};
+    if(document.getElementById('full-page').classList.contains('open') && pi===fpPage && fpMode==='plan') renderFullScroll();
+  });
+  onValue(ref(db,`meetings/p${pi}`), snap => {
+    meetCache[pi] = snap.val()||{};
+    if(document.getElementById('full-page').classList.contains('open') && pi===fpPage && fpMode==='meeting') renderFullScroll();
+  });
+});
+
+/* helpers */
+function dateKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDate(d){ return `${d.getDate()} ${MON_TH[d.getMonth()]} ${d.getFullYear()+543}`; }
+function fmtDateTime(ts){
+  const d=new Date(ts);
+  return `${fmtDate(d)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} น.`;
+}
+
+/* open / close full page */
+window.openPlanPage = () => { fpMode='plan'; fpPage=curPage; fpOffset=0; openFullPage(); };
+window.openMeetingPage = () => { fpMode='meeting'; fpPage=curPage; fpOffset=0; openFullPage(); };
+
+function openFullPage(){
+  document.getElementById('fp-title').textContent = fpMode==='plan'?'📅 แผนคอนเทนต์':'📝 บันทึกการประชุม';
+  renderFpPageTabs(); renderFpViewTabs(); renderFullScroll();
+  document.getElementById('full-page').classList.add('open');
+}
+window.closeFullPage = () => {
+  document.getElementById('full-page').classList.remove('open');
+  setCurView('board');
+  renderTopMenu();
+};
+window.switchFpPage = pi => { fpPage=pi; renderFpPageTabs(); renderFullScroll(); };
+window.switchFpView = v => { fpView=v; fpOffset=0; renderFpViewTabs(); renderFullScroll(); };
+
+function renderFpPageTabs(){
+  document.getElementById('fp-page-tabs').innerHTML = PAGES.map((pg,i) =>
+    `<button class="fp-page-tab${i===fpPage?' active':''}" onclick="switchFpPage(${i})">${pg}</button>`
+  ).join('');
+}
+function renderFpViewTabs(){
+  if(fpMode==='meeting'){
+    document.getElementById('fp-view-tabs').innerHTML='';return;
+  }
+  const views=[
+    {k:'day',  label:'วัน',      icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="10" x2="10" y2="20"/></svg>'},
+    {k:'week', label:'สัปดาห์', icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'},
+    {k:'month',label:'เดือน',   icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>'},
+  ];
+  document.getElementById('fp-view-tabs').innerHTML = views.map(v=>
+    `<button class="view-tab${fpView===v.k?' active':''}" onclick="switchFpView('${v.k}')">${v.icon} ${v.label}</button>`
+  ).join('<div class="view-sep"></div>') + '<div class="view-sep"></div>'
+  + `<button class="view-tab" onclick="openAddPlan(dateKey(new Date()))">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มแผน
+    </button>`;
+}
+
+/* ── RENDER SCROLL ── */
+function renderFullScroll(){
+  if(fpMode==='meeting'){ renderMeetingList(); return; }
+  if(fpView==='day')   renderDayView();
+  if(fpView==='week')  renderWeekView();
+  if(fpView==='month') renderMonthView();
+}
+
+/* ── NAV LABEL helpers ── */
+function getDayDate(){ const d=new Date(); d.setDate(d.getDate()+fpOffset); return d; }
+function getWeekDates(){ const now=new Date(); const day=now.getDay(); const mon=new Date(now); mon.setDate(now.getDate()-(day===0?6:day-1)+fpOffset*7); mon.setHours(0,0,0,0); return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d;}); }
+function getMonthStart(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+fpOffset); return d; }
+
+/* ── DAY VIEW ── */
+function renderDayView(){
+  const d = getDayDate();
+  const dk = dateKey(d);
+  const today = dateKey(new Date());
+  const items = Object.entries(planCache[fpPage]||{}).filter(([,v])=>v.date===dk);
+  const navLabel = `${DAY_SHORT[d.getDay()]} ${d.getDate()} ${MON_TH[d.getMonth()]} ${d.getFullYear()+543}`;
+
+  let h = renderCalNav(navLabel);
+  h += `<div class="day-header">
+    <div>
+      <div class="day-header-date">${d.getDate()} ${MON_TH[d.getMonth()]}</div>
+      <div class="day-header-day">${DAY_SHORT[d.getDay()]} ${dk===today?'· วันนี้':''}</div>
+    </div>
+  </div>`;
+
+  if(!items.length){
+    h += `<div style="text-align:center;padding:40px 20px;color:var(--text3);font-size:14px">ยังไม่มีแผน Content วันนี้<br><br>
+      <button onclick="openAddPlan('${dk}')" style="padding:8px 20px;border-radius:var(--r999);border:1px solid var(--border2);background:transparent;color:var(--blue-bright);font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;cursor:pointer">+ เพิ่มแผน</button></div>`;
+  } else {
+    // Group by platform
+    const byPlat = {};
+    items.forEach(([id,v])=>{ if(!byPlat[v.plat]) byPlat[v.plat]=[]; byPlat[v.plat].push([id,v]); });
+    h += '<div class="day-timeline">';
+    Object.entries(byPlat).forEach(([plat,pitems])=>{
+      const pm = PLAT_META[plat]||PLAT_META.fb;
+      h += `<div class="day-plat-section">
+        <div class="day-plat-head" style="color:${pm.color}">
+          ${pm.svg}<span>${pm.label}</span>
+        </div>`;
+      pitems.forEach(([id,v])=>{
+        const sm = STATUS_META[v.status||'todo'];
+        h += `<div class="day-item" onclick="openItemDetail('${id}')">
+          <div class="day-item-body">
+            <div class="day-item-title">${esc(v.title||'')}</div>
+            ${v.cat?`<div class="day-item-cat">📁 ${esc(v.cat)}</div>`:''}
+            ${v.note?`<div class="day-item-note">${esc(v.note)}</div>`:''}
+            <span class="day-item-status" style="background:${sm.color}22;color:${sm.color};border:1px solid ${sm.color}44">● ${sm.label}</span>
+          </div>
+        </div>`;
+      });
+      h += `<button class="day-add-btn" onclick="openAddPlan('${dk}')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่ม
+      </button></div>`;
+    });
+    h += `</div><div style="margin-top:10px"><button onclick="openAddPlan('${dk}')" style="display:flex;align-items:center;gap:7px;padding:10px 14px;border:1px dashed rgba(0,80,200,.4);border-radius:var(--r12);background:transparent;font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;color:var(--text3);cursor:pointer;width:100%">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่ม Platform อื่น
+    </button></div>`;
+  }
+  document.getElementById('full-scroll').innerHTML = h;
+}
+
+/* ── WEEK VIEW ── */
+function renderWeekView(){
+  const dates = getWeekDates();
+  const today = dateKey(new Date());
+  const d0=dates[0], d6=dates[6];
+  const navLabel = `${d0.getDate()} ${MON_TH[d0.getMonth()]} – ${d6.getDate()} ${MON_TH[d6.getMonth()]} ${d6.getFullYear()+543}`;
+
+  let h = renderCalNav(navLabel);
+  h += '<div class="week-grid">';
+  dates.forEach(d=>{
+    const dk=dateKey(d);
+    const isToday=dk===today;
+    const items=Object.entries(planCache[fpPage]||{}).filter(([,v])=>v.date===dk);
+    h += `<div class="week-day${isToday?' today':''}">
+      <div class="week-day-head">
+        <span class="week-day-name">${DAY_SHORT[d.getDay()]}</span>
+        <span class="week-day-num">${d.getDate()}</span>
+      </div>
+      <div class="week-day-items">`;
+    items.forEach(([id,v])=>{
+      const pm=PLAT_META[v.plat]||PLAT_META.fb;
+      h += `<div class="week-item" onclick="openItemDetail('${id}')">
+        <span style="color:${pm.color};flex-shrink:0">${pm.svg}</span>
+        <div style="min-width:0">
+          <div class="week-item-title">${esc(v.title||'')}</div>
+          ${v.note?`<div class="week-item-preview">${esc(v.note)}</div>`:''}
+        </div>
+      </div>`;
+    });
+    h += `<button class="week-add-btn" onclick="openAddPlan('${dk}')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่ม
+      </button>
+      </div>
+    </div>`;
+  });
+  h += '</div>';
+  document.getElementById('full-scroll').innerHTML = h;
+}
+
+/* ── MONTH VIEW ── */
+function renderMonthView(){
+  const ms = getMonthStart();
+  const year=ms.getFullYear(), month=ms.getMonth();
+  const today=dateKey(new Date());
+  const navLabel = `${MON_TH[month]} ${year+543}`;
+
+  // First day of month (0=sun)
+  const firstDow = ms.getDay();
+  // Days in month
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  // Previous month fill
+  const prevFill = firstDow===0?6:firstDow-1;
+
+  let h = renderCalNav(navLabel);
+  h += '<div class="month-grid">';
+  // DOW headers (จ อ พ พฤ ศ ส อา)
+  ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'].forEach(d=>{ h+=`<div class="month-dow">${d}</div>`; });
+
+  // Prev month cells
+  const prevDays = new Date(year,month,0).getDate();
+  for(let i=prevFill-1;i>=0;i--){
+    h+=`<div class="month-cell other-month"><div class="month-cell-num">${prevDays-i}</div></div>`;
+  }
+  // This month
+  for(let day=1;day<=daysInMonth;day++){
+    const d = new Date(year,month,day);
+    const dk = dateKey(d);
+    const isToday = dk===today;
+    const items = Object.entries(planCache[fpPage]||{}).filter(([,v])=>v.date===dk);
+    h += `<div class="month-cell${isToday?' today':''}" onclick="openDayFromMonth('${dk}')">
+      <div class="month-cell-num">${day}</div>
+      <div class="month-dot-row">`;
+    items.slice(0,4).forEach(([,v])=>{
+      const pm=PLAT_META[v.plat]||PLAT_META.fb;
+      h+=`<span class="month-dot" style="background:${pm.color}" title="${esc(v.title||'')}"></span>`;
+    });
+    if(items.length>4) h+=`<span class="month-more">+${items.length-4}</span>`;
+    h+='</div></div>';
+  }
+  // Next month fill
+  const totalCells = prevFill + daysInMonth;
+  const nextFill = totalCells%7===0?0:7-totalCells%7;
+  for(let i=1;i<=nextFill;i++){ h+=`<div class="month-cell other-month"><div class="month-cell-num">${i}</div></div>`; }
+  h += '</div>';
+  document.getElementById('full-scroll').innerHTML = h;
+}
+
+window.openDayFromMonth = dk => {
+  // switch to day view at that date
+  const target=new Date(dk);
+  const today=new Date(); today.setHours(0,0,0,0);
+  fpView='day';
+  fpOffset=Math.round((target-today)/(1000*60*60*24));
+  renderFpViewTabs();
+  renderFullScroll();
+};
+
+function renderCalNav(label){
+  return `<div class="cal-nav">
+    <button class="cal-nav-btn" onclick="fpOffset--;renderFullScroll()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="cal-nav-label">${label}</span>
+    <button class="cal-nav-btn" onclick="fpOffset++;renderFullScroll()"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+    <button class="cal-today-btn" onclick="fpOffset=0;renderFullScroll()">วันนี้</button>
+  </div>`;
+}
+
+/* ── ITEM DETAIL MODAL ── */
+window.openItemDetail = id => {
+  const item = (planCache[fpPage]||{})[id];
+  if(!item) return;
+  viewItemData = {id, ...item};
+  const pm = PLAT_META[item.plat]||PLAT_META.fb;
+  const sm = STATUS_META[item.status||'todo'];
+  document.getElementById('idm-title').textContent = item.title||'';
+  const d=new Date(item.date||'');
+  document.getElementById('idm-body').innerHTML = `
+    <div class="idm-row"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="idm-label">วัน</span><span class="idm-val">${fmtDate(new Date(item.date))}</span></div>
+    <div class="idm-row"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg><span class="idm-label">Platform</span><span class="idm-val" style="color:${pm.color}">${pm.label}</span></div>
+    ${item.cat?`<div class="idm-row"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="idm-label">หมวดหมู่</span><span class="idm-val">${esc(item.cat)}</span></div>`:''}
+    <div class="idm-row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" style="color:${sm.color}"/></svg><span class="idm-label">สถานะ</span><span class="idm-val" style="color:${sm.color}">${sm.label}</span></div>
+    ${item.note?`<div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-family:'Rajdhani',sans-serif;font-weight:700;margin:10px 0 6px">รายละเอียด</div><div class="idm-note">${esc(item.note)}</div>`:''}
+  `;
+  document.getElementById('idm-actions').innerHTML = `
+    <button class="idm-btn del" onclick="deletePlanItem('${id}')">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> ลบ
+    </button>
+    <button class="idm-btn" onclick="cyclePlanStatus('${id}')">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      ${sm.label === 'โพสต์แล้ว' ? 'รีเซ็ต' : 'ถัดไป →'}
+    </button>`;
+  document.getElementById('item-detail-overlay').classList.add('open');
+};
+window.closeItemDetail = () => document.getElementById('item-detail-overlay').classList.remove('open');
+document.getElementById('item-detail-overlay').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeItemDetail(); });
+
+window.deletePlanItem = async id => {
+  closeItemDetail();
+  await remove(ref(db,`plans/p${fpPage}/${id}`));
+  toast('🗑 ลบแผนแล้ว');
+};
+window.cyclePlanStatus = async id => {
+  const item=(planCache[fpPage]||{})[id];
+  if(!item) return;
+  const cycle=['todo','done','posted'];
+  const cur=cycle.indexOf(item.status||'todo');
+  const next=cycle[(cur+1)%cycle.length];
+  await update(ref(db,`plans/p${fpPage}/${id}`),{status:next});
+  closeItemDetail();
+  toast(`✓ เปลี่ยนเป็น ${STATUS_META[next].label}`);
+};
+
+/* ── ADD PLAN MODAL ── */
+window.openAddPlan = dk => {
+  addPlanDate = dk||dateKey(new Date());
+  document.getElementById('apm-title').value='';
+  document.getElementById('apm-cat').value='';
+  document.getElementById('apm-note').value='';
+  document.getElementById('apm-plat').value=curPlat;
+  document.getElementById('add-plan-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('apm-title').focus(),80);
+};
+window.closeAddPlan = () => document.getElementById('add-plan-overlay').classList.remove('open');
+document.getElementById('add-plan-overlay').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeAddPlan(); });
+document.getElementById('apm-title').addEventListener('keydown',e=>{ if(e.key==='Enter') confirmAddPlan(); });
+window.confirmAddPlan = async () => {
+  const title=document.getElementById('apm-title').value.trim();
+  if(!title){ document.getElementById('apm-title').focus(); return; }
+  closeAddPlan();
+  await push(ref(db,`plans/p${fpPage}`),{
+    title, plat:document.getElementById('apm-plat').value,
+    cat:document.getElementById('apm-cat').value.trim(),
+    note:document.getElementById('apm-note').value.trim(),
+    date:addPlanDate, status:'todo', createdAt:Date.now()
+  });
+  toast('✓ เพิ่มแผนแล้ว');
+};
+
+/* ── MEETING NOTES ── */
+function renderMeetingList(){
+  const items = Object.entries(meetCache[fpPage]||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+  let h = `<div class="meeting-toolbar">
+    <button class="meet-btn primary" onclick="openAddMeeting()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> บันทึกใหม่
+    </button>
+  </div>`;
+  if(!items.length){
+    h+=`<div class="meeting-empty">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      ยังไม่มีบันทึกการประชุม<br>กด "บันทึกใหม่" เพื่อเริ่ม
+    </div>`;
+  } else {
+    h += '<div class="meeting-list">';
+    items.forEach(([id,m])=>{
+      const dateStr = m.ts ? fmtDateTime(m.ts) : (m.datetime||'—');
+      // copy text
+      const copyText = `📝 บันทึกการประชุม\n📌 ${m.title||''}\n🕐 ${dateStr}\n\n${m.body||''}`;
+      h += `<div class="meeting-card">
+        <div class="meeting-card-head">
+          <div class="meeting-card-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+          <div class="meeting-card-meta">
+            <div class="meeting-card-title">${esc(m.title||'ไม่มีหัวข้อ')}</div>
+            <div class="meeting-card-date">🕐 ${dateStr}</div>
+          </div>
+        </div>
+        ${m.body?`<div class="meeting-body">${esc(m.body)}</div>`:''}
+        <div class="meeting-card-actions">
+          <button class="meeting-copy-btn" onclick="copyMeeting('${id}')">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            คัดลอกเนื้อหา
+          </button>
+          <button class="meeting-del-btn" onclick="deleteMeeting('${id}')">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            ลบ
+          </button>
+        </div>
+      </div>`;
+    });
+    h += '</div>';
+  }
+  document.getElementById('full-scroll').innerHTML = h;
+}
+
+window.copyMeeting = async id => {
+  const m = (meetCache[fpPage]||{})[id];
+  if(!m) return;
+  const dateStr = m.ts ? fmtDateTime(m.ts) : (m.datetime||'');
+  const text = `📝 บันทึกการประชุม
+📌 ${m.title||''}
+🕐 ${dateStr}
+
+${m.body||''}`;
+  try{
+    await navigator.clipboard.writeText(text);
+    toast('✓ คัดลอกแล้ว! วางในแชทได้เลย');
+  }catch(e){ toast('ไม่สามารถคัดลอกได้'); }
+};
+window.deleteMeeting = async id => {
+  if(!confirm('ลบบันทึกนี้?')) return;
+  await remove(ref(db,`meetings/p${fpPage}/${id}`));
+  toast('🗑 ลบบันทึกแล้ว');
+};
+
+window.openAddMeeting = () => {
+  const now = new Date();
+  const local = new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('amm-title').value='';
+  document.getElementById('amm-datetime').value=local;
+  document.getElementById('amm-body').value='';
+  document.getElementById('add-meet-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('amm-title').focus(),80);
+};
+window.closeAddMeeting = () => document.getElementById('add-meet-overlay').classList.remove('open');
+document.getElementById('add-meet-overlay').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeAddMeeting(); });
+window.confirmAddMeeting = async () => {
+  const title=document.getElementById('amm-title').value.trim();
+  const dt=document.getElementById('amm-datetime').value;
+  const body=document.getElementById('amm-body').value.trim();
+  if(!title){ document.getElementById('amm-title').focus(); return; }
+  closeAddMeeting();
+  const ts = dt ? new Date(dt).getTime() : Date.now();
+  await push(ref(db,`meetings/p${fpPage}`),{ title, datetime:dt, body, ts, createdAt:Date.now() });
+  toast('✓ บันทึกการประชุมแล้ว');
+};
+
+</script>
+</body>
+</html>
