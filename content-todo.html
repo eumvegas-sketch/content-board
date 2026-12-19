@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#00071a">
 <title>Content Board</title>
@@ -910,6 +910,29 @@ main{
 .amm-foot button{flex:1;padding:11px;border-radius:var(--r8);border:1px solid var(--border);background:rgba(0,0,0,.3);font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .amm-foot .amm-ok{background:linear-gradient(135deg,var(--ps-blue),var(--ps-blue2));border-color:var(--blue-bright);color:white}
 
+
+/* Image attachment preview */
+#conn-badge{border:0;padding:0;background:none;box-shadow:none;gap:0;flex-shrink:0}
+#conn-badge #conn-text{display:none}
+#conn-badge .conn-dot{width:8px;height:8px}
+.preview-notice{display:flex;align-items:center;gap:9px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);padding:10px 14px;margin-bottom:15px;border-radius:12px;font-size:13px}
+.preview-notice strong{color:var(--blue-bright)}
+.task-image{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--bg);border:1px solid var(--border);border-radius:9px;margin:0 0 12px;cursor:zoom-in}
+.task-image-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.task-image-actions button,.image-clear{font:inherit;color:var(--text2);background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px}
+.task-image-actions button:hover,.image-clear:hover{border-color:var(--blue-bright);color:white}
+.image-zone{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.image-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:18px;border:1px dashed var(--border2);border-radius:12px;color:var(--text2);text-align:center;background:var(--bg2);cursor:pointer;font-size:13px}
+.image-pick strong{color:var(--blue-bright);font-size:15px}
+.image-pick input{display:none}
+#m-preview{width:100%;max-height:180px;object-fit:contain;background:var(--bg);border-radius:10px}
+#m-preview[hidden],#image-clear[hidden]{display:none}
+.modal{max-height:calc(100dvh - 16px);overflow-y:auto}
+#image-viewer{position:fixed;inset:0;background:#000d;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+#image-viewer[hidden]{display:none}
+#image-viewer img{max-width:95vw;max-height:85dvh;object-fit:contain;border-radius:8px}
+#image-viewer button{position:absolute;top:18px;right:18px;background:var(--bg2);border:1px solid var(--border2);border-radius:50%;width:44px;height:44px;color:white;font-size:24px;cursor:pointer}
+@media(max-width:640px){.task-image-actions button{min-height:42px}.task-image{max-height:270px}.preview-notice{font-size:12px}.brand-name{font-size:15px}.brand-sub{font-size:9px}.topbar-row1{gap:8px;padding:0 10px}.page-tab{padding-left:8px;padding-right:8px}.topbar-row2{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -974,7 +997,12 @@ main{
       <label>หมวดหมู่</label>
       <input id="m-cat" type="text" placeholder="เช่น โปรโมชั่น, รีวิว" autocomplete="off"/>
     </div>
-    <div class="modal-foot">
+    <div class="image-zone">
+  <label class="image-pick"><strong>＋ แนบรูปภาพ</strong><span>JPG, PNG, WEBP · ไม่เกิน 10 MB (ย่อรูปอัตโนมัติ)</span><input id="m-image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <img id="m-preview" alt="ภาพตัวอย่าง" hidden>
+  <button id="image-clear" class="image-clear" type="button" hidden>เอารูปออก</button>
+</div>
+<div class="modal-foot">
       <button onclick="closeModal()">Cancel</button>
       <button class="btn-ok" id="btn-ok" onclick="confirmAdd()">
         <span class="ps-sym sym-cross">✕</span> เพิ่มงาน
@@ -1082,11 +1110,14 @@ main{
   </div>
 </div>
 
+<input id="existing-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div id="image-viewer" hidden role="dialog" aria-label="ดูภาพเต็ม" onclick="this.hidden=true"><button aria-label="ปิดภาพ">×</button><img alt="ภาพงาน"></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, push, remove, update, onValue }
+import { getDatabase, ref, push, remove, update, onValue, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -1126,15 +1157,18 @@ const COL_KEYS = ['todo','done','posted'];
 let curPage=0, curPlat='fb', addCol='todo', curColMobile='todo', adding=false;
 let curView='board';
 function setCurView(v){ curView=v; renderTopMenu(); }
+window.setCurView=setCurView;
 let cache={};
 
 /* connection */
+let isConnected=false;
 onValue(ref(db,'.info/connected'), snap => {
   const ok=snap.val()===true;
   const b=document.getElementById('conn-badge');
   const t=document.getElementById('conn-text');
+  isConnected=ok;
   b.className='conn-badge '+(ok?'online':'offline');
-  t.textContent=ok?'Online':'Offline';
+  b.title=ok?'เชื่อมต่อแล้ว':'ออฟไลน์';b.setAttribute('aria-label',b.title);t.textContent=ok?'Online':'Offline';
 });
 
 /* listeners */
@@ -1144,20 +1178,63 @@ PAGES.forEach((_,pi) => PLATS.forEach(p => {
     if(!cache[pi]) cache[pi]={};
     cache[pi][p.key]={todo:v.todo||{},done:v.done||{},posted:v.posted||{}};
     if(pi===curPage && p.key===curPlat) render();
-    else renderPlatRow();
+    else {renderPlatRow();renderTopMenu();}
   });
 }));
 
 function cards(pi,plat,col){
   const d=cache[pi]?.[plat]?.[col]||{};
-  return Object.entries(d).map(([id,v])=>({id,...v})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  return Object.entries(d).filter(([,v])=>v&&typeof v==='object').map(([id,v])=>({...v,id})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 }
 function totalFor(pi,plat){return COL_KEYS.reduce((s,c)=>s+cards(pi,plat,c).length,0);}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 async function addCard(title,cat){
-  await push(ref(db,`boards/p${curPage}/${curPlat}/${addCol}`),{title,cat,createdAt:Date.now()});
+  if(draftImage&&!isConnected)throw Error('ยังไม่เชื่อมต่อ กรุณาลองอีกครั้งเมื่อออนไลน์');
+  await push(ref(db,`boards/p${curPage}/${curPlat}/${addCol}`),{title,cat,createdAt:Date.now(),...(draftImage?{image:draftImage}:{})});
 }
+let draftImage='', imageLoading=false, imageGeneration=0, imageTarget=null;
+const safeImage=s=>typeof s==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+async function prepareImage(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error('กรุณาเลือกรูป JPG, PNG หรือ WEBP ไม่เกิน 10 MB');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,1000/Math.max(img.width,img.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    let data=canvas.toDataURL('image/jpeg',.78);
+    for(let q=.65;data.length>420000&&q>=.25;q-=.1)data=canvas.toDataURL('image/jpeg',q);
+    if(data.length>420000)throw Error('รูปมีรายละเอียดมากเกินไป กรุณาเลือกรูปขนาดเล็กลง');
+    return data;
+  }finally{URL.revokeObjectURL(url)}
+}
+function setDraftImage(data){draftImage=data;const img=document.getElementById('m-preview');img.hidden=!data;if(data)img.src=data;else img.removeAttribute('src');document.getElementById('image-clear').hidden=!data}
+document.getElementById('image-clear').onclick=()=>{imageGeneration++;imageLoading=false;setDraftImage('');document.getElementById('m-image').value='';};
+document.getElementById('m-image').onchange=async e=>{
+  const f=e.currentTarget.files[0];if(!f)return;
+  const seq=++imageGeneration;imageLoading=true;
+  try{const data=await prepareImage(f);if(seq===imageGeneration)setDraftImage(data)}catch(e){toast(e.message||'อ่านรูปไม่สำเร็จ')}finally{if(seq===imageGeneration)imageLoading=false}
+};
+window.attachImage=(col,id)=>{if(!isConnected)return toast('กรุณาเชื่อมต่ออินเทอร์เน็ตก่อนแนบรูป');imageTarget={page:curPage,plat:curPlat,col,id};const input=document.getElementById('existing-image');input.value='';input.click()};
+async function saveTaskImage(target,image){
+  if(!isConnected)throw Error('ยังไม่เชื่อมต่อ กรุณาลองอีกครั้งเมื่อออนไลน์');
+  const path=`boards/p${target.page}/${target.plat}/${target.col}/${target.id}`;
+  const result=await runTransaction(ref(db,path),item=>{
+    if(!item||typeof item!=='object')return;
+    const next={...item};if(image)next.image=image;else delete next.image;return next;
+  });
+  if(!result.committed)throw Error('ไม่พบงานนี้ อาจถูกย้ายหรือลบไปแล้ว');
+}
+document.getElementById('existing-image').onchange=async e=>{
+  const f=e.currentTarget.files[0],target=imageTarget;if(!f||!target)return;
+  toast('กำลังเตรียมและบันทึกรูป…');
+  try{const data=await prepareImage(f);await saveTaskImage(target,data);toast('✓ บันทึกรูปแล้ว')}catch(e){toast(e.message||'บันทึกรูปไม่สำเร็จ')}
+};
+window.removeImage=async(col,id)=>{if(!confirm('เอารูปออกจากงานนี้?'))return;try{await saveTaskImage({page:curPage,plat:curPlat,col,id},null);toast('เอารูปออกแล้ว')}catch(e){toast(e.message||'ไม่สามารถเอารูปออกได้')}};
+window.viewImage=el=>{const v=document.getElementById('image-viewer');v.querySelector('img').src=el.src;v.hidden=false};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('image-viewer').hidden=true});
+
 async function moveCard(fromCol,id,toCol){
   const item=cache[curPage]?.[curPlat]?.[fromCol]?.[id];
   if(!item) return;
@@ -1176,7 +1253,7 @@ function toast(msg){
 }
 
 window.openModal = col => {
-  addCol=col; renderColSelector();
+  addCol=col; renderColSelector(); imageGeneration++;imageLoading=false;setDraftImage('');document.getElementById('m-image').value='';
   document.getElementById('m-title').value='';
   document.getElementById('m-cat').value='';
   document.getElementById('overlay').classList.add('open');
@@ -1186,16 +1263,14 @@ window.closeModal = () => document.getElementById('overlay').classList.remove('o
 window.setAddCol  = col => { addCol=col; renderColSelector(); };
 window.confirmAdd = async () => {
   if(adding) return;
+  if(imageLoading) return toast('กำลังเตรียมรูป กรุณารอสักครู่');
   const t=document.getElementById('m-title').value.trim();
   const c=document.getElementById('m-cat').value.trim()||'ทั่วไป';
   if(!t){document.getElementById('m-title').focus();return;}
   adding=true;
   const ok=document.getElementById('btn-ok');
   ok.disabled=true; ok.textContent='Saving…';
-  closeModal();
-  await addCard(t,c);
-  toast('✓ เพิ่มงานแล้ว');
-  adding=false; ok.disabled=false; ok.innerHTML='<span class="ps-sym sym-cross">✕</span> เพิ่มงาน';
+  try{await addCard(t,c);closeModal();toast('✓ เพิ่มงานแล้ว');}catch(e){toast(e.message||'บันทึกไม่สำเร็จ');}finally{adding=false;ok.disabled=false;ok.innerHTML='<span class="ps-sym sym-cross">✕</span> เพิ่มงาน';}
 };
 window.promote = async (col,id) => {
   const i=COL_KEYS.indexOf(col); if(i>=2) return;
@@ -1266,12 +1341,14 @@ function renderKanban(){
       ?`<div class="empty-msg">— ไม่มีงาน —</div>`
       :list.map(t=>`
         <div class="card">
+          ${safeImage(t.image)?`<img class="task-image" src="${t.image}" alt="รูปประกอบงาน" onclick="viewImage(this)" loading="lazy">`:''}
           <div class="card-title">${esc(t.title)}</div>
           <div class="card-cat">${IC.tag} ${esc(t.cat)}</div>
+          <div class="task-image-actions"><button type="button" data-card-action="attachImage" data-col="${col.key}" data-id="${esc(t.id)}">${safeImage(t.image)?'เปลี่ยนรูป':'＋ แนบรูป'}</button>${safeImage(t.image)?`<button type="button" data-card-action="removeImage" data-col="${col.key}" data-id="${esc(t.id)}">เอารูปออก</button>`:''}</div>
           <div class="card-foot">
-            <button class="btn btn-del" onclick="del('${col.key}','${t.id}')">${IC.trash}</button>
-            ${!isFirst?`<button class="btn" onclick="demote('${col.key}','${t.id}')">${IC.undo}</button>`:''}
-            ${!isLast?`<button class="btn btn-promote" onclick="promote('${col.key}','${t.id}')">${promoteIcon} ${promoteLabel}</button>`:''}
+            <button class="btn btn-del" data-card-action="del" data-col="${col.key}" data-id="${esc(t.id)}" aria-label="ลบงาน">${IC.trash}</button>
+            ${!isFirst?`<button class="btn" data-card-action="demote" data-col="${col.key}" data-id="${esc(t.id)}" aria-label="ย้ายกลับ">${IC.undo}</button>`:''}
+            ${!isLast?`<button class="btn btn-promote" data-card-action="promote" data-col="${col.key}" data-id="${esc(t.id)}">${promoteIcon} ${promoteLabel}</button>`:''}
           </div>
         </div>`).join('');
 
@@ -1287,6 +1364,12 @@ function renderKanban(){
   }).join('');
 }
 
+document.getElementById('kanban').addEventListener('click',e=>{
+  const button=e.target.closest('[data-card-action]');
+  if(!button)return;
+  const {cardAction,col,id}=button.dataset;
+  if(['attachImage','removeImage','del','demote','promote'].includes(cardAction)&&COL_KEYS.includes(col))window[cardAction](col,id);
+});
 function renderBottomNav(){ /* unused */ }
 
 function renderTopMenu(){
